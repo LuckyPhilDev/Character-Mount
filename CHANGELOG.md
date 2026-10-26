@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Added
+- **Wago Addons** Lucky's Character Mount is now published on Wago Addons too, so you can install and update it with the Wago app.
+
 ## [1.15.2] - 2026-10-13
 
 ### Improved
