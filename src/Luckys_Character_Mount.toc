@@ -7,6 +7,7 @@
 ## SavedVariables: CharacterMountDB, LuckySettingsDB, LuckyRosterDB
 ## OptionalDeps: Luckys_Utils
 ## X-Curse-Project-ID: 1492089
+## X-Wago-ID: BKpEAXGE
 
 Libs\LuckysUtils\embeds.xml
 Strings.lua
