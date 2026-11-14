@@ -1,4 +1,4 @@
-## [Unreleased]
+## [1.16.0] - 2026-11-14
 
 ### Added
 - **Vendor mount key** Hold Ctrl as you press the mount macro to summon a mount with a vendor on board, such as the Traveler's Tundra Mammoth, Grand Expedition Yak or a Brutosaur. Change the key or turn it off in the Macros settings.
