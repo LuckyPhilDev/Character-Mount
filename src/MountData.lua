@@ -361,7 +361,8 @@ RegisterGroup("Hippogryphs",     {203, 329, 413, 568})
 RegisterGroup("Dragonhawks",     {291, 292, 330, 548, 549})
 RegisterGroup("Cloud Serpents",   {464, 465, 471, 472, 478, 517, 466, 473, 474, 475, 477, 504, 542, 561, 2582})
 RegisterGroup("Kites",           {450, 516, 521, 2069})
-RegisterGroup("Carpets",        {279, 285, 375, 603, 905, 2023, 2317})
+local CARPETS = {279, 285, 375, 603, 905, 2023, 2317}
+RegisterGroup("Carpets",        CARPETS)
 RegisterGroup("Proto-Drakes",   {262, 263, 264, 265, 266, 267, 278, 306, 307, 1030, 1031, 1032, 1035, 1589, 1679, 1786})
 RegisterGroup("Drakes",         {246, 247, 248, 249, 250, 253, 268, 349, 391, 392, 393, 394, 395, 396, 397, 407, 408, 442, 664, 1314, 1563, 1607, 1771})
 RegisterGroup("Bats",            {544, 1049, 1210})
@@ -535,6 +536,36 @@ function MD.GetShopMountIDs()
         end
     end
     return ids
+end
+
+-- Vendor mounts are listed by spell ID and resolved at call time, so a newer
+-- mount whose journal ID is unknown still resolves, or drops out harmlessly.
+local VENDOR_MOUNT_SPELLS = {
+    61425,  -- Traveler's Tundra Mammoth (Alliance)
+    61447,  -- Traveler's Tundra Mammoth (Horde)
+    122708, -- Grand Expedition Yak
+    264058, -- Mighty Caravan Brutosaur
+    465235, -- Trader's Gilded Brutosaur
+    457485, -- Grizzly Hills Packmaster
+}
+
+--- Returns the journal IDs of the mounts with a vendor on board.
+function MD.GetVendorMountIDs()
+    local ids = {}
+    for _, spellID in ipairs(VENDOR_MOUNT_SPELLS) do
+        local mountID = C_MountJournal.GetMountFromSpell(spellID)
+        if mountID then ids[#ids + 1] = mountID end
+    end
+    return ids
+end
+
+-- Sky Golem lets you herb without dismounting; carpets need Tailoring.
+local PROFESSION_MOUNT_IDS = { 522 }
+for _, id in ipairs(CARPETS) do PROFESSION_MOUNT_IDS[#PROFESSION_MOUNT_IDS + 1] = id end
+
+--- Returns the journal IDs of the profession mounts.
+function MD.GetProfessionMountIDs()
+    return PROFESSION_MOUNT_IDS
 end
 
 --- Returns the flat array of rare mount IDs.

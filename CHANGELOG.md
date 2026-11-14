@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Added
+- **Vendor mount key** Hold Ctrl as you press the mount macro to summon a mount with a vendor on board, such as the Traveler's Tundra Mammoth, Grand Expedition Yak or a Brutosaur. Change the key or turn it off in the Macros settings.
+- **Profession mount key** Pick a key that summons a profession mount, such as the Sky Golem for herbing or a Tailoring carpet. Off by default, set it in the Macros settings.
+
 ## [1.15.3] - 2026-10-26
 
 ### Added
