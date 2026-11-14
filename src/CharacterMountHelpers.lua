@@ -47,15 +47,20 @@ local function IsInVashjir()
         or zone == "Kelp'thar Forest"
 end
 
-local GROUND_MODIFIER_HELD = {
+local MODIFIER_HELD = {
     ALT   = IsAltKeyDown,
     CTRL  = IsControlKeyDown,
     SHIFT = IsShiftKeyDown,
 }
 
-local function ShouldUseGroundMount()
-    local isHeld = GROUND_MODIFIER_HELD[CharacterMountDB.groundModifier or "ALT"]
+--- True when the key a modifier setting names ("ALT", "CTRL", "SHIFT", "NONE") is held.
+function CharacterMount_IsModifierHeld(key)
+    local isHeld = MODIFIER_HELD[key]
     return isHeld ~= nil and isHeld()
+end
+
+local function ShouldUseGroundMount()
+    return CharacterMount_IsModifierHeld(CharacterMountDB.groundModifier or "ALT")
 end
 
 local function GetPlayerClass()

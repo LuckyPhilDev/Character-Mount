@@ -93,4 +93,14 @@ check("all-player body appends ours",
 -- Leading blank line with nothing else of the player's (splice index guard).
 check("leading blank line", Merge("\n" .. MOUNT, GROUND), "\n" .. GROUND)
 
+-- A form cast guarded by the utility mount keys is still ours to rewrite.
+CharacterMountDB = { professionModifier = "SHIFT" }
+local GUARDED_FORM = CharacterMount.BuildMacroBody("Travel Form")
+check("form skipped while a utility key is held", GUARDED_FORM,
+    "/dismount [mounted, noflying]\n/cast [nomod:ctrl,nomod:shift] Travel Form\n/cmount utility\n/cmount roll")
+check("guarded form -> mount", Merge("/say hi\n" .. GUARDED_FORM, MOUNT), "/say hi\n" .. MOUNT)
+
+CharacterMountDB = { vendorModifier = "NONE" }
+check("no utility key leaves the cast bare", CharacterMount.BuildMacroBody("Travel Form"), FORM)
+
 print("MacroMergeTest: all checks passed")

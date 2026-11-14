@@ -242,20 +242,40 @@ function CharacterMount.InitSettings()
         end,
     })
 
+    local modifierOptions = {
+        { key = "ALT",   label = S.settings.groundModifierAlt },
+        { key = "CTRL",  label = S.settings.groundModifierCtrl },
+        { key = "SHIFT", label = S.settings.groundModifierShift },
+        { key = "NONE",  label = S.settings.groundModifierNone },
+    }
+
     macros:Select({
         label    = S.settings.groundModifier,
         desc     = S.settings.groundModifierDesc,
         since    = "1.15.0",
         width    = 120,
-        options  = {
-            { key = "ALT",   label = S.settings.groundModifierAlt },
-            { key = "CTRL",  label = S.settings.groundModifierCtrl },
-            { key = "SHIFT", label = S.settings.groundModifierShift },
-            { key = "NONE",  label = S.settings.groundModifierNone },
-        },
+        options  = modifierOptions,
         value    = function() return CharacterMountDB.groundModifier or "ALT" end,
         onSelect = function(key) CharacterMountDB.groundModifier = key end,
     })
+
+    -- The spell form macro text names these keys, so a change rewrites it.
+    local function UtilityModifierSelect(setting, default, label, desc)
+        macros:Select({
+            label    = label,
+            desc     = desc,
+            since    = "1.16.0",
+            width    = 120,
+            options  = modifierOptions,
+            value    = function() return CharacterMountDB[setting] or default end,
+            onSelect = function(key)
+                CharacterMountDB[setting] = key
+                CharacterMount.PreRoll()
+            end,
+        })
+    end
+    UtilityModifierSelect("vendorModifier", "CTRL", S.settings.vendorModifier, S.settings.vendorModifierDesc)
+    UtilityModifierSelect("professionModifier", "NONE", S.settings.professionModifier, S.settings.professionModifierDesc)
 
     macros:Toggle({
         label    = S.settings.quietWarnings,

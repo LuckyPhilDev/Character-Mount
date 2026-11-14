@@ -183,6 +183,10 @@ CharacterMount.Strings = LuckyStrings.New("CharacterMount.Strings", {
         groundModifierCtrl  = "Ctrl",
         groundModifierShift = "Shift",
         groundModifierNone  = "None",
+        vendorModifier     = "Vendor mount key",
+        vendorModifierDesc = "Hold this key as you press the mount macro to summon a mount with a vendor, such as the Grand Expedition Yak or Mighty Caravan Brutosaur. Takes priority over the ground mount key.",
+        professionModifier     = "Profession mount key",
+        professionModifierDesc = "Hold this key as you press the mount macro to summon a profession mount, such as the Sky Golem or a Tailoring carpet. Takes priority over the ground mount key.",
         quietWarnings      = "Silence mount warnings",
         quietWarningsDesc  = "Stop chat messages when you cannot mount, such as in combat or indoors.",
         mountListGroup     = "Mount List",
@@ -196,6 +200,8 @@ CharacterMount.Strings = LuckyStrings.New("CharacterMount.Strings", {
         dead                 = "Dead, cannot mount.",
         inVehicle            = "In vehicle or on taxi.",
         indoors              = "Indoors, cannot mount.",
+        noVendorMount        = "No vendor mount collected.",
+        noProfessionMount    = "No usable profession mount collected.",
     },
 
     mounts = {

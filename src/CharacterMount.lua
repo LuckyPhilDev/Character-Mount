@@ -828,6 +828,47 @@ local function IsCombatMountZone()
     return false
 end
 
+-- Mounts summoned while their key is held, ahead of the list roll. Checked in
+-- order and before the ground key, so a shared key goes to the first match.
+local UTILITY_MOUNTS = {
+    { setting = "vendorModifier",     default = "CTRL", ids = "GetVendorMountIDs",     missing = "noVendorMount" },
+    { setting = "professionModifier", default = "NONE", ids = "GetProfessionMountIDs", missing = "noProfessionMount" },
+}
+
+local function UtilityModifier(utility)
+    return CharacterMountDB[utility.setting] or utility.default
+end
+
+local function HeldUtility()
+    for _, utility in ipairs(UTILITY_MOUNTS) do
+        if CharacterMount_IsModifierHeld(UtilityModifier(utility)) then return utility end
+    end
+end
+
+--- Summons a random collected mount from the held key's set.
+--- @return boolean False when no utility key is held.
+local function SummonHeldUtilityMount()
+    local utility = HeldUtility()
+    if not utility then return false end
+    local usable = {}
+    for _, mountID in ipairs(CharacterMount.MountData[utility.ids]()) do
+        local _, _, _, _, isUsable, _, _, _, _, _, isCollected = C_MountJournal.GetMountInfoByID(mountID)
+        if isCollected and isUsable then usable[#usable + 1] = mountID end
+    end
+    if #usable == 0 then
+        Warn(S.warnings[utility.missing])
+    else
+        C_MountJournal.SummonByID(usable[math.random(#usable)])
+    end
+    return true
+end
+
+--- A spell form's macro skips its /cast while a utility key is held, then
+--- runs this so the key still summons the utility mount.
+function CharacterMount.MountHeldUtility()
+    if HeldUtility() then CharacterMount.MountRandom() end
+end
+
 --- @param forcedCategory string|nil  When set (e.g. GROUND), summon that
 --- category regardless of where the player is standing. nil = eligible category.
 function CharacterMount.MountRandom(forcedCategory)
@@ -885,6 +926,8 @@ function CharacterMount.MountRandom(forcedCategory)
         Warn(S.warnings.indoors)
         return
     end
+
+    if SummonHeldUtilityMount() then return end
 
     local category = forcedCategory or CharacterMount_GetEligibleMountCategory()
     devLog("Category: " .. category .. (forcedCategory and " (forced)" or " (eligible)"))
@@ -1061,7 +1104,17 @@ function CharacterMount.BuildMacroBody(spellName, mountCmd)
         -- pre-rolls for the next click.
         local dismountCond = CharacterMountDB.allowFlyingDismount
             and "[mounted]" or "[mounted, noflying]"
-        return "/dismount " .. dismountCond .. "\n/cast " .. spellName .. "\n/cmount roll"
+        local heldKeys = {}
+        for _, utility in ipairs(UTILITY_MOUNTS) do
+            local key = UtilityModifier(utility)
+            if key ~= "NONE" then heldKeys[#heldKeys + 1] = "nomod:" .. key:lower() end
+        end
+        if #heldKeys == 0 then
+            return "/dismount " .. dismountCond .. "\n/cast " .. spellName .. "\n/cmount roll"
+        end
+        return "/dismount " .. dismountCond
+            .. "\n/cast [" .. table.concat(heldKeys, ",") .. "] " .. spellName
+            .. "\n/cmount utility\n/cmount roll"
     end
     -- Journal mount: /cmount mount summons via SummonByID. In combat that is
     -- blocked except in encounters where Blizzard allows mounting; MountRandom
@@ -1125,6 +1178,7 @@ local function IsOurMacroLine(line)
     if cmd == "/cmount" or cmd == "/charactermount" then return true end
     if cmd == "/dismount" then return rest:find("^%[mounted") ~= nil end
     if cmd == "/cast" then
+        rest = rest:gsub("^%[.-%]%s*", "")
         for _, form in pairs(CharacterMount.FORM_SPELLS) do
             local info = C_Spell.GetSpellInfo(form.spellID)
             if info and info.name == rest then return true end
@@ -1404,6 +1458,8 @@ SlashCmdList["CHARACTERMOUNT"] = function(msg)
         CharacterMount.MountRandom()
     elseif lower == "groundmount" then
         CharacterMount.MountRandom(CharacterMount_MOUNT_TYPE.GROUND)
+    elseif lower == "utility" then
+        CharacterMount.MountHeldUtility()
     elseif lower == "roll" then
         CharacterMount.PreRoll()
     elseif lower == "reset" then
