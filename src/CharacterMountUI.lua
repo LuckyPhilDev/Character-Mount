@@ -99,13 +99,24 @@ local function HideJournalRowIndicator(button)
     end
 end
 
--- Tick on each journal list row for mounts on the character list.
+local combatRetry = CreateFrame("Frame")
+combatRetry:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    CharacterMount.RefreshJournalIndicators()
+end)
+
 local function UpdateJournalRowIndicator(button, elementData)
     if not button then return end
 
     local mountID = GetJournalRowMountID(button, elementData)
     if not mountID then
         HideJournalRowIndicator(button)
+        return
+    end
+
+    -- SetPropagateMouseClicks is blocked in combat, so new row frames wait for it to end.
+    if not button.charMountTick and InCombatLockdown() then
+        combatRetry:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
 

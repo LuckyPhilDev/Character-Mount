@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- Opening the Mount Journal in combat no longer throws a blocked action error. The ticks on the mount list appear once combat ends. (Thanks for the report DragonDai)
+
 ## [1.16.1] - 2026-12-02
 
 ### Improved
