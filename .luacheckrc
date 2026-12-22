@@ -12,11 +12,11 @@ ignore = {
     "43./self",  -- a handler's self inside a method
 }
 globals = {
-    "CharacterMount", "CharacterMountDB", "CharacterMount_CanMount",
-    "CharacterMount_GetEligibleMountCategory", "CharacterMount_GetNaturalMountTypes",
-    "CharacterMount_IsModifierHeld", "CharacterMount_IsMountTypeMatch",
-    "CharacterMount_IsWaterOnlyMount", "CharacterMount_MOUNT_TYPE", "SLASH_CHARACTERMOUNT1",
-    "SLASH_CHARACTERMOUNT2", "SlashCmdList", "StaticPopupDialogs",
+    "CharacterMount", "CharacterMountDB", "CharacterMount_GetEligibleMountCategory",
+    "CharacterMount_GetNaturalMountTypes", "CharacterMount_IsModifierHeld",
+    "CharacterMount_IsMountTypeMatch", "CharacterMount_IsWaterOnlyMount",
+    "CharacterMount_MOUNT_TYPE", "SLASH_CHARACTERMOUNT1", "SLASH_CHARACTERMOUNT2", "SlashCmdList",
+    "StaticPopupDialogs",
 }
 read_globals = {
     "CancelShapeshiftForm", "CreateFrame", "CreateMacro", "Dismount", "EditMacro", "GameTooltip",
@@ -29,10 +29,9 @@ read_globals = {
     "MenuResponse", "MenuUtil", "MountJournal", "MountJournal_InitMountButton",
     "MountJournal_Select", "MountJournal_UpdateMountDisplay", "NO", "PickupMacro",
     "RAID_CLASS_COLORS", "ScrollUtil", "SettingsPanel", "StaticPopup_Show",
-    "ToggleCollectionsJournal", "UIParent", "UISpecialFrames", "UnitCastingInfo",
-    "UnitChannelInfo", "UnitClass", "UnitInVehicle", "UnitIsDeadOrGhost", "UnitIsFeignDeath",
-    "UnitLevel", "UnitName", "UnitOnTaxi", "UnitRace", "YES", "hooksecurefunc", "issecretvalue",
-    "tContains", "tinsert",
+    "ToggleCollectionsJournal", "UIParent", "UISpecialFrames", "UnitClass", "UnitInVehicle",
+    "UnitIsDeadOrGhost", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitRace", "YES",
+    "hooksecurefunc", "issecretvalue", "tContains", "tinsert",
     C_AddOns = { fields = {
         "IsAddOnLoaded",
     } },

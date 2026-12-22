@@ -751,12 +751,7 @@ end
 
 local function DoResetOnboarding()
     CharacterMount.db.onboardingComplete = nil
-    CharacterMount.db.additions      = {}
-    CharacterMount.db.exclusions     = {}
-    CharacterMount.db.specExclusions = {}
-    CharacterMount.db.mountTypes     = {}
-    CharacterMount.db.preservedSettings = {}
-    if CharacterMount.RefreshUI then CharacterMount.RefreshUI() end
+    CharacterMount.ClearLists(true)
     CharacterMount.ShowOnboarding()
     print(PREFIX .. " " .. S.onboarding.reset)
 end

@@ -317,11 +317,6 @@ local function RestoreMountSettings(mountID)
     db.preservedSettings[mountID] = nil
 end
 
---- Forget any stashed settings (a fresh add starts from defaults).
-local function ForgetPreservedSettings(mountID)
-    if db.preservedSettings then db.preservedSettings[mountID] = nil end
-end
-
 -- ---------------------------------------------------------------------------
 -- Per-mount "count as" types
 -- ---------------------------------------------------------------------------
@@ -687,16 +682,35 @@ end
 -- Public add / remove / unexclude
 -- ---------------------------------------------------------------------------
 
+local function AddToCharacterData(data, mountID)
+    data.exclusions[mountID] = nil
+    data.additions[mountID] = "manual"
+    if data.specExclusions then data.specExclusions[mountID] = nil end
+    if data.mountTypes then data.mountTypes[mountID] = nil end
+    if data.holidayOnly then data.holidayOnly[mountID] = nil end
+    if data.preservedSettings then data.preservedSettings[mountID] = nil end
+end
+
+--- Reset the removals and every per-mount setting, and with `additions` the
+--- mounts the player added as well.
+function CharacterMount.ClearLists(additions)
+    if additions then db.additions = {} end
+    db.exclusions        = {}
+    db.specExclusions    = {}
+    db.mountTypes        = {}
+    db.holidayOnly       = {}
+    db.preservedSettings = {}
+    if CharacterMount.RefreshUI then CharacterMount.RefreshUI() end
+    CharacterMount.PreRoll()
+end
+
 function CharacterMount.AddMount(mountID)
     local name = C_MountJournal.GetMountInfoByID(mountID)
     if not name then
         print(PREFIX .. " " .. S.mounts.invalidID:format(tostring(mountID)))
         return false
     end
-    db.exclusions[mountID] = nil
-    db.additions[mountID]  = "manual"
-    ClearMountSettings(mountID)
-    ForgetPreservedSettings(mountID)
+    AddToCharacterData(db, mountID)
     print(PREFIX .. " " .. S.mounts.added:format(name))
     if CharacterMount.RefreshUI then CharacterMount.RefreshUI() end
     CharacterMount.PreRoll()
@@ -706,13 +720,6 @@ end
 -- Account-wide settings share CharacterMountDB with the per-character lists.
 local function IsCharacterData(data)
     return type(data) == "table" and data.additions and data.exclusions
-end
-
-local function AddToCharacterData(data, mountID)
-    data.exclusions[mountID] = nil
-    data.additions[mountID] = "manual"
-    if data.specExclusions then data.specExclusions[mountID] = nil end
-    if data.mountTypes then data.mountTypes[mountID] = nil end
 end
 
 function CharacterMount.AddMountToAllCharacters(mountID)
@@ -901,6 +908,11 @@ function CharacterMount.MountRandom(forcedCategory)
     -- when the player clicks the mount button again.
     if formIndex and formIndex > 0 then
         if playerClass == "DRUID" then
+            -- The game blocks addons from cancelling a form in combat.
+            if InCombatLockdown() then
+                Warn(S.warnings.inCombat)
+                return
+            end
             devLog("Cancelling shapeshift form (formID=" .. formIndex .. ").")
             CancelShapeshiftForm()
             return
@@ -1230,6 +1242,9 @@ function CharacterMount.PreRoll()
     for _, spec in ipairs(MACRO_SPECS) do
         local category = spec.category or eligible
         local pool = BuildRollPool(category)
+        -- With nothing to pick, the macro goes back to the plain summon rather
+        -- than keep casting a form that has since left the list.
+        local body = CharacterMount.BuildMacroBody(nil, spec.mountCmd)
         if #pool == 0 then
             devLog("[ROLL] " .. spec.name .. ": no usable mounts for next click.")
         else
@@ -1237,18 +1252,16 @@ function CharacterMount.PreRoll()
             -- away, MountRandom rolls it live, so filtering here would
             -- only skew the choice between a mount and a spell form.
             local pick = StickyPick(pool, category) or WeightedPick(pool)
-            local body
             if pick.spellID then
                 devLog("[ROLL] " .. spec.name .. " next click → spell: " .. pick.name)
                 body = CharacterMount.BuildMacroBody(pick.name, spec.mountCmd)
             else
                 devLog("[ROLL] " .. spec.name .. " next click → mount: " .. pick.name)
-                body = CharacterMount.BuildMacroBody(nil, spec.mountCmd)
             end
-            local idx = GetMacroIndexByName(spec.name)
-            if idx and idx > 0 then WriteMacroBody(idx, body) end
-            bindingButtons[spec.name]:SetAttribute("macrotext", body)
         end
+        local idx = GetMacroIndexByName(spec.name)
+        if idx and idx > 0 then WriteMacroBody(idx, body) end
+        bindingButtons[spec.name]:SetAttribute("macrotext", body)
     end
 end
 
@@ -1463,19 +1476,10 @@ SlashCmdList["CHARACTERMOUNT"] = function(msg)
     elseif lower == "roll" then
         CharacterMount.PreRoll()
     elseif lower == "reset" then
-        db.exclusions     = {}
-        db.specExclusions = {}
-        db.mountTypes     = {}
-        db.preservedSettings = {}
-        if CharacterMount.RefreshUI then CharacterMount.RefreshUI() end
+        CharacterMount.ClearLists()
         print(PREFIX .. " " .. S.slash.exclusionsCleared)
     elseif lower == "reset all" then
-        db.exclusions     = {}
-        db.additions      = {}
-        db.specExclusions = {}
-        db.mountTypes     = {}
-        db.preservedSettings = {}
-        if CharacterMount.RefreshUI then CharacterMount.RefreshUI() end
+        CharacterMount.ClearLists(true)
         print(PREFIX .. " " .. S.slash.allCleared)
     elseif lower == "reset onboarding" then
         CharacterMount.ResetOnboarding()
