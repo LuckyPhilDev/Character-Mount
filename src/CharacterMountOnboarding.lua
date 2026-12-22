@@ -234,36 +234,50 @@ local function GroupByCategory(entries)
 end
 
 -- ---------------------------------------------------------------------------
+-- Ticks. The entries hold the choice; the boxes only ever show it, so a tick
+-- anywhere repaints them all and a header can never disagree with its mounts.
+-- ---------------------------------------------------------------------------
+
+local rowPool = {}
+local headerPool = {}
+local subHeaderPool = {}
+
+local function AllChecked(entries)
+    for _, entry in ipairs(entries) do
+        if not entry.checked then return false end
+    end
+    return true
+end
+
+local function PaintChecks()
+    for _, pool in ipairs({ rowPool, headerPool, subHeaderPool }) do
+        for _, frame in ipairs(pool) do
+            if frame:IsShown() then frame.check:SetChecked(AllChecked(frame.entries)) end
+        end
+    end
+end
+
+local function SetAllChecked(entries, checked)
+    for _, entry in ipairs(entries) do entry.checked = checked end
+    PaintChecks()
+end
+
+-- A checkbox that speaks for owner.entries.
+local function CreateEntriesCheckbox(owner)
+    owner.check = LuckyUI.CreateCheckbox(owner, 18)
+    owner.check:SetPoint("LEFT", owner, "LEFT", 0, 0)
+    owner.check:SetScript("OnClick", function(self)
+        SetAllChecked(owner.entries, self:GetChecked())
+    end)
+end
+
+-- ---------------------------------------------------------------------------
 -- Create one checkbox row (pre-allocated)
 -- ---------------------------------------------------------------------------
 
 local function CreateCheckboxRow(parent, rowWidth)
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(ROW_HEIGHT)
-    row:SetWidth(rowWidth)
-    row:Hide()
-    row:EnableMouse(true)
-
-    -- Hover highlight
-    local hl = row:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(C.highlight[1], C.highlight[2], C.highlight[3], C.highlight[4])
-
-    row:SetScript("OnMouseUp", function(self, mouseButton)
-        if mouseButton ~= "LeftButton" or not self.entryRef then return end
-        CharacterMount.ShowMountPreview(self.entryRef.id, CharacterMount.onboardingFrame)
-    end)
-
-    row:SetScript("OnEnter", function(self)
-        if not self.entryRef or type(self.entryRef.id) ~= "number" then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(S.onboarding.clickToPreview, 0.9, 0.85, 0.65, true)
-        GameTooltip:Show()
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    row.check = LuckyUI.CreateCheckbox(row, 18)
-    row.check:SetPoint("LEFT", row, "LEFT", 0, 0)
+    local row = CharacterMount.CreatePreviewRow(parent, rowWidth, ROW_HEIGHT, "onboardingFrame")
+    CreateEntriesCheckbox(row)
 
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(20, 20)
@@ -278,19 +292,8 @@ local function CreateCheckboxRow(parent, rowWidth)
     row.nameLabel:SetWordWrap(false)
     row.nameLabel:SetTextColor(C.textLight[1], C.textLight[2], C.textLight[3])
 
-    -- Source pill (colored tag)
-    row.pill = CreateFrame("Frame", nil, row)
-    row.pill:SetHeight(16)
+    CharacterMount.CreateSourcePill(row, LuckyUI.BODY_FONT, 16)
     row.pill:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-    row.pillBg = row.pill:CreateTexture(nil, "BACKGROUND")
-    row.pillBg:SetAllPoints()
-    row.pillBg:SetColorTexture(1, 1, 1, 0.15)
-
-    row.sourceLabel = row.pill:CreateFontString(nil, "OVERLAY")
-    row.sourceLabel:SetFont(LuckyUI.BODY_FONT, 10)
-    row.sourceLabel:SetPoint("CENTER", 0, 0)
-    row.sourceLabel:SetJustifyH("CENTER")
-    row.sourceLabel:SetJustifyV("MIDDLE")
 
     return row
 end
@@ -305,8 +308,7 @@ local function CreateCategoryHeader(parent, width)
     header:SetWidth(width)
     header:Hide()
 
-    header.check = LuckyUI.CreateCheckbox(header, 18)
-    header.check:SetPoint("LEFT", header, "LEFT", 0, 0)
+    CreateEntriesCheckbox(header)
 
     -- Section heading: Friz Quadrata, gold accent
     header.text = header:CreateFontString(nil, "OVERLAY")
@@ -338,8 +340,7 @@ local function CreateSubGroupHeader(parent, width)
     header:SetWidth(width)
     header:Hide()
 
-    header.check = LuckyUI.CreateCheckbox(header, 18)
-    header.check:SetPoint("LEFT", header, "LEFT", 0, 0)
+    CreateEntriesCheckbox(header)
 
     header.text = header:CreateFontString(nil, "OVERLAY")
     header.text:SetFont(LuckyUI.BODY_FONT, 12)
@@ -355,9 +356,6 @@ end
 -- ---------------------------------------------------------------------------
 
 local onboardingFrame
-local rowPool = {}
-local headerPool = {}
-local subHeaderPool = {}
 local HEADER_POOL_SIZE    = #CATEGORY_ORDER
 local SUBHEADER_POOL_SIZE = 20  -- enough for sub-groups across all categories
 
@@ -525,7 +523,6 @@ function CharacterMount.RefreshOnboarding()
     for _, cat in ipairs(CATEGORY_ORDER) do
         local subGroups = catGroups[cat]
         if subGroups and #subGroups > 0 then
-            local catRowStart = rowIdx
             local flatEntries = FlatCatEntries(subGroups)
 
             -- Category header
@@ -535,40 +532,7 @@ function CharacterMount.RefreshOnboarding()
                 header:SetPoint("TOPLEFT", content, "TOPLEFT", 0, yOffset)
                 header.text:SetText(CATEGORY_LABELS[cat])
 
-                local allChecked = true
-                for _, entry in ipairs(flatEntries) do
-                    if not entry.checked then allChecked = false; break end
-                end
-                header.check:SetChecked(allChecked)
-
-                header.catEntries  = flatEntries
-                header.catRowStart = catRowStart
-                header.catRowCount = #flatEntries
-                header.check:SetScript("OnClick", function(self)
-                    local checked = self:GetChecked()
-                    for _, entry in ipairs(self:GetParent().catEntries) do
-                        entry.checked = checked
-                    end
-                    local start = self:GetParent().catRowStart
-                    local count = self:GetParent().catRowCount
-                    for i = start, math.min(start + count - 1, #rowPool) do
-                        if rowPool[i]:IsShown() and rowPool[i].entryRef then
-                            rowPool[i].check:SetChecked(rowPool[i].entryRef.checked)
-                        end
-                    end
-                    -- Also update sub-group header checkboxes
-                    for i = 1, SUBHEADER_POOL_SIZE do
-                        local sh = subHeaderPool[i]
-                        if sh:IsShown() and sh.sgEntries then
-                            local sgAll = true
-                            for _, e in ipairs(sh.sgEntries) do
-                                if not e.checked then sgAll = false; break end
-                            end
-                            sh.check:SetChecked(sgAll)
-                        end
-                    end
-                end)
-
+                header.entries = flatEntries
                 header:Show()
                 headerIdx = headerIdx + 1
                 yOffset = yOffset - HEADER_HEIGHT
@@ -576,8 +540,6 @@ function CharacterMount.RefreshOnboarding()
 
             -- Sub-groups within this category
             for _, sg in ipairs(subGroups) do
-                local sgRowStart = rowIdx
-
                 -- Sub-group header (only for named groups with 2+ mounts)
                 if sg.group and #sg.entries > 1 and subHeaderIdx <= SUBHEADER_POOL_SIZE then
                     local sh = subHeaderPool[subHeaderIdx]
@@ -585,29 +547,7 @@ function CharacterMount.RefreshOnboarding()
                     sh:SetPoint("TOPLEFT", content, "TOPLEFT", 0, yOffset)
                     sh.text:SetText(sg.group)
 
-                    local allChecked = true
-                    for _, entry in ipairs(sg.entries) do
-                        if not entry.checked then allChecked = false; break end
-                    end
-                    sh.check:SetChecked(allChecked)
-
-                    sh.sgEntries  = sg.entries
-                    sh.sgRowStart = sgRowStart
-                    sh.sgRowCount = #sg.entries
-                    sh.check:SetScript("OnClick", function(self)
-                        local checked = self:GetChecked()
-                        for _, entry in ipairs(self:GetParent().sgEntries) do
-                            entry.checked = checked
-                        end
-                        local start = self:GetParent().sgRowStart
-                        local count = self:GetParent().sgRowCount
-                        for i = start, math.min(start + count - 1, #rowPool) do
-                            if rowPool[i]:IsShown() and rowPool[i].entryRef then
-                                rowPool[i].check:SetChecked(rowPool[i].entryRef.checked)
-                            end
-                        end
-                    end)
-
+                    sh.entries = sg.entries
                     sh:Show()
                     subHeaderIdx = subHeaderIdx + 1
                     yOffset = yOffset - SUBHEADER_HEIGHT
@@ -625,24 +565,9 @@ function CharacterMount.RefreshOnboarding()
                     row.icon:SetTexture(entry.icon)
                     row.nameLabel:SetText(entry.name)
 
-                    local sl = CharacterMount.SourceLabel[entry.source] or ""
-                    local rgb = CharacterMount.SourcePillRGB[entry.source]
-                    row.sourceLabel:SetText(sl)
-                    if rgb then
-                        row.sourceLabel:SetTextColor(rgb[1], rgb[2], rgb[3])
-                        row.pillBg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.15)
-                    end
-                    local tw = row.sourceLabel:GetStringWidth()
-                    row.pill:SetWidth(math.max(tw + 12, 30))
-                    row.pill:Show()
-
-                    row.check:SetChecked(entry.checked)
-                    row.entryRef = entry
-                    row.check:SetScript("OnClick", function(self)
-                        if row.entryRef then
-                            row.entryRef.checked = self:GetChecked()
-                        end
-                    end)
+                    CharacterMount.PaintSourcePill(row, entry.source, 12, 30)
+                    row.mountID = entry.id
+                    row.entries = { entry }
 
                     row:Show()
                     rowIdx  = rowIdx + 1
@@ -652,6 +577,7 @@ function CharacterMount.RefreshOnboarding()
         end
     end
 
+    PaintChecks()
     content:SetHeight(math.max(100, math.abs(yOffset) + 10))
 end
 
@@ -660,26 +586,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function CharacterMount.ToggleAllOnboarding(state)
-    for _, entry in ipairs(currentEntries) do
-        entry.checked = state
-    end
-    -- Update visible mount checkboxes
-    for i = 1, #rowPool do
-        local row = rowPool[i]
-        if row:IsShown() and row.entryRef then
-            row.check:SetChecked(row.entryRef.checked)
-        end
-    end
-    -- Update category header checkboxes
-    for i = 1, HEADER_POOL_SIZE do
-        local h = headerPool[i]
-        if h:IsShown() then h.check:SetChecked(state) end
-    end
-    -- Update sub-group header checkboxes
-    for i = 1, SUBHEADER_POOL_SIZE do
-        local sh = subHeaderPool[i]
-        if sh:IsShown() then sh.check:SetChecked(state) end
-    end
+    SetAllChecked(currentEntries, state)
 end
 
 -- ---------------------------------------------------------------------------
