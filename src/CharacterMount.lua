@@ -224,9 +224,9 @@ end
 -- A mount with no entry (or an empty set) is available for every spec.
 
 local function GetCurrentSpecID()
-    local idx = GetSpecialization()
+    local idx = C_SpecializationInfo.GetSpecialization()
     if not idx then return nil end          -- below level 10: no active spec
-    return (GetSpecializationInfo(idx))
+    return (C_SpecializationInfo.GetSpecializationInfo(idx))
 end
 
 --- Ordered list of the character's specs: { { id, name, icon }, ... }
@@ -235,7 +235,7 @@ function CharacterMount.GetCharacterSpecs()
     local num = GetNumSpecializations()
     if not num then return specs end
     for i = 1, num do
-        local id, name, _, icon = GetSpecializationInfo(i)
+        local id, name, _, icon = C_SpecializationInfo.GetSpecializationInfo(i)
         if id then
             specs[#specs + 1] = { id = id, name = name, icon = icon }
         end
@@ -1725,7 +1725,7 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "NEW_MOUNT_ADDED" then
         local mountID = ...
         if CharacterMountDB.autoPromptNewMount == false then return end
-        
+
         local name = C_MountJournal.GetMountInfoByID(mountID)
         if name and CharacterMount.ShowNewMountDialog then
             CharacterMount.ShowNewMountDialog(mountID)

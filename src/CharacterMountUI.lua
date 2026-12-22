@@ -913,12 +913,12 @@ function CharacterMount.ShowNewMountDialog(mountID)
                 C_Timer.After(0, function() CharacterMount.ShowNewMountDialog(nextID) end)
             end
         end)
-        
+
         local iconTex = frame:CreateTexture(nil, "ARTWORK")
         iconTex:SetSize(40, 40)
         iconTex:SetPoint("TOPLEFT", 16, -45)
         frame.iconTex = iconTex
-        
+
         local label = frame:CreateFontString(nil, "OVERLAY")
         label:SetFont(LuckyUI.BODY_FONT, 14)
         label:SetPoint("TOPLEFT", iconTex, "TOPRIGHT", 10, 0)
@@ -926,7 +926,7 @@ function CharacterMount.ShowNewMountDialog(mountID)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(true)
         frame.label = label
-        
+
         local subLabel = frame:CreateFontString(nil, "OVERLAY")
         subLabel:SetFont(LuckyUI.BODY_FONT, 11)
         subLabel:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -8)
@@ -934,13 +934,13 @@ function CharacterMount.ShowNewMountDialog(mountID)
         subLabel:SetJustifyH("LEFT")
         subLabel:SetTextColor(LuckyUI.C.textMuted[1], LuckyUI.C.textMuted[2], LuckyUI.C.textMuted[3])
         subLabel:SetText(S.newMount.question)
-        
+
         local hintLabel = frame:CreateFontString(nil, "OVERLAY")
         hintLabel:SetFont(LuckyUI.BODY_FONT, 10)
         hintLabel:SetPoint("BOTTOM", frame, "BOTTOM", 0, 16)
         hintLabel:SetTextColor(0.5, 0.5, 0.5)
         hintLabel:SetText(S.newMount.disableHint)
-        
+
         local btnCurrent = LuckyUI.CreateButton(frame, S.newMount.currentChar, 100, 26, "primary")
         btnCurrent:SetPoint("BOTTOMRIGHT", frame, "BOTTOM", -4, 40)
         frame.btnCurrent = btnCurrent
@@ -983,22 +983,22 @@ function CharacterMount.ShowNewMountDialog(mountID)
 
         CharacterMount.newMountDialog = frame
     end
-    
+
     local dialog = CharacterMount.newMountDialog
     dialog.mountID = mountID
     dialog.iconTex:SetTexture(icon)
     dialog.label:SetText(name)
-    
+
     dialog.btnCurrent:SetScript("OnClick", function()
         CharacterMount.AddMount(mountID)
         dialog:Hide()
     end)
-    
+
     dialog.btnAll:SetScript("OnClick", function()
         CharacterMount.AddMountToAllCharacters(mountID)
         dialog:Hide()
     end)
-    
+
     -- Ticks survive closing and reopening the menu, until the next mount.
     local picked = {}
     dialog.btnOther:SetScript("OnClick", function(self)
@@ -1032,7 +1032,7 @@ function CharacterMount.ShowNewMountDialog(mountID)
     dialog.btnClose:SetScript("OnClick", function()
         dialog:Hide()
     end)
-    
+
     dialog:Show()
     -- Load the model after the dialog is shown — see RefreshMountPreview.
     RefreshMountPreview(dialog, mountID)

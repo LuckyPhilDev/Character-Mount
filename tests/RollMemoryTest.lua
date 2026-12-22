@@ -34,7 +34,7 @@ function UnitRace() return "Human", "Human" end
 function UnitName() return "Tester" end
 function GetRealmName() return "Realm" end
 function GetShapeshiftFormID() return nil end
-function GetSpecialization() return nil end
+C_SpecializationInfo = { GetSpecialization = function() return nil end }
 function IsSpellKnown() return false end
 function IsSpellKnownByPlayer() return false end
 function GetMacroIndexByName() return 0 end
