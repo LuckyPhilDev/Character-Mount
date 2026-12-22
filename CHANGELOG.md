@@ -2,6 +2,7 @@
 
 ### Fixed
 - Opening the Mount Journal in combat no longer throws a blocked action error. The ticks on the mount list appear once combat ends. (Thanks for the report DragonDai)
+- **Blizzard's old functions** No longer relies on game functions Blizzard has retired, so per-specialization mounts work for players who have the old-addon fallbacks switched off, and will keep working when Blizzard removes them.
 
 ## [1.16.1] - 2026-12-02
 
