@@ -39,16 +39,8 @@ local function CreateSettingsRow(parent, index)
     row.removeBtn = LuckyUI.CreateButton(row, "\195\151", 24, 22, "secondary")
     row.removeBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 
-    -- Per-spec availability button (opens the shared spec dropdown)
-    row.specBtn = LuckyUI.CreateButton(row, "", 34, 22, "secondary")
+    CharacterMount.CreateSpecButton(row)
     row.specBtn:SetPoint("RIGHT", row.removeBtn, "LEFT", -4, 0)
-    row.specBtn:SetScript("OnClick", function()
-        CharacterMount.ShowSpecMenu(row.specBtn, row.mountID)
-    end)
-    row.specBtn:SetScript("OnEnter", function(self)
-        CharacterMount.ShowSpecButtonTooltip(self, row.mountID)
-    end)
-    row.specBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     row.nameLabel = row:CreateFontString(nil, "OVERLAY")
     row.nameLabel:SetFont(R_FONT, 12, "")
@@ -56,18 +48,8 @@ local function CreateSettingsRow(parent, index)
     row.nameLabel:SetJustifyH("LEFT")
     row.nameLabel:SetTextColor(R.text[1], R.text[2], R.text[3])
 
-    -- Source pill
-    row.pill = CreateFrame("Frame", nil, row)
-    row.pill:SetHeight(14)
+    CharacterMount.CreateSourcePill(row, R_FONT, 14)
     row.pill:SetPoint("RIGHT", row.specBtn, "LEFT", -4, 0)
-    row.pillBg = row.pill:CreateTexture(nil, "BACKGROUND")
-    row.pillBg:SetAllPoints()
-    row.pillBg:SetColorTexture(1, 1, 1, 0.15)
-
-    row.sourceLabel = row.pill:CreateFontString(nil, "OVERLAY")
-    row.sourceLabel:SetFont(R_FONT, 10, "")
-    row.sourceLabel:SetPoint("CENTER", 0, 0)
-    row.sourceLabel:SetJustifyH("CENTER")
 
     return row
 end
@@ -347,34 +329,8 @@ function CharacterMount.InitSettings()
             local row   = rowPool[i]
             local entry = mountList[i]
             if entry then
-                row.mountID = entry.id
-
-                local activeForSpec = CharacterMount.IsMountEnabledForCurrentSpec(entry.id)
-                row.icon:SetTexture(entry.icon)
-                row.icon:SetDesaturated(not activeForSpec)
-                row.nameLabel:SetText(entry.name)
-                if activeForSpec then
-                    row.nameLabel:SetTextColor(R.text[1], R.text[2], R.text[3])
-                else
-                    row.nameLabel:SetTextColor(R.textDim[1], R.textDim[2], R.textDim[3])
-                end
-
-                local sl  = CharacterMount.SourceLabel[entry.source] or ""
-                local rgb = CharacterMount.SourcePillRGB[entry.source]
-                row.sourceLabel:SetText(sl)
-                if rgb then
-                    row.sourceLabel:SetTextColor(rgb[1], rgb[2], rgb[3])
-                    row.pillBg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.15)
-                end
-                local tw = row.sourceLabel:GetStringWidth()
-                row.pill:SetWidth(math.max(tw + 10, 24))
-                row.pill:Show()
-
-                local enabled, total = CharacterMount.GetMountSpecCounts(entry.id)
-                -- The count is spec-only; mount type choices never change it.
-                row.specBtn:SetText(total > 1 and (enabled .. "/" .. total) or "...")
-                row.specBtn:SetShown(total > 1 or type(entry.id) == "number")
-
+                CharacterMount.PaintMountRow(row, entry, R.text, R.textDim)
+                CharacterMount.PaintSourcePill(row, entry.source, 10, 24)
                 row:Show()
             else
                 row:Hide()

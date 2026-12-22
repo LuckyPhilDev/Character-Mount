@@ -302,13 +302,14 @@ local function PlaceRow(row, content, index)
 end
 
 -- ---------------------------------------------------------------------------
--- Internal: create one reusable row frame
--- hasSourceLabel: true for active rows, false for excluded rows
+-- Row pieces shared by the mount list, first-time setup and the settings panel
 -- ---------------------------------------------------------------------------
-local function CreateRow(parent, hasSourceLabel, rowWidth)
+
+-- A row that previews row.mountID on click, next to the window it belongs to.
+function CharacterMount.CreatePreviewRow(parent, width, height, windowKey)
     local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(ROW_HEIGHT)
-    row:SetWidth(rowWidth)
+    row:SetHeight(height)
+    row:SetWidth(width)
     row:Hide()
     row:EnableMouse(true)
 
@@ -318,10 +319,9 @@ local function CreateRow(parent, hasSourceLabel, rowWidth)
     hl:SetColorTexture(C.highlight[1], C.highlight[2], C.highlight[3], C.highlight[4])
 
     row:SetScript("OnMouseUp", function(self, mouseButton)
-        if mouseButton ~= "LeftButton" then return end
-        CharacterMount.ShowMountPreview(self.mountID, CharacterMount.frame)
+        if mouseButton ~= "LeftButton" or not self.mountID then return end
+        CharacterMount.ShowMountPreview(self.mountID, CharacterMount[windowKey])
     end)
-
     row:SetScript("OnEnter", function(self)
         if type(self.mountID) ~= "number" then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -329,6 +329,71 @@ local function CreateRow(parent, hasSourceLabel, rowWidth)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return row
+end
+
+-- The coloured tag saying why a mount is on the list.
+function CharacterMount.CreateSourcePill(row, font, height)
+    row.pill = CreateFrame("Frame", nil, row)
+    row.pill:SetHeight(height)
+    row.pillBg = row.pill:CreateTexture(nil, "BACKGROUND")
+    row.pillBg:SetAllPoints()
+    row.pillBg:SetColorTexture(1, 1, 1, 0.15)
+
+    row.sourceLabel = row.pill:CreateFontString(nil, "OVERLAY")
+    row.sourceLabel:SetFont(font, 10, "")
+    row.sourceLabel:SetPoint("CENTER", 0, 0)
+    row.sourceLabel:SetJustifyH("CENTER")
+    row.sourceLabel:SetJustifyV("MIDDLE")
+end
+
+function CharacterMount.PaintSourcePill(row, source, padding, minWidth)
+    row.sourceLabel:SetText(CharacterMount.SourceLabel[source] or "")
+    local rgb = CharacterMount.SourcePillRGB[source]
+    if rgb then
+        row.sourceLabel:SetTextColor(rgb[1], rgb[2], rgb[3])
+        row.pillBg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.15)
+    end
+    row.pill:SetWidth(math.max(row.sourceLabel:GetStringWidth() + padding, minWidth))
+    row.pill:Show()
+end
+
+-- Per-mount options button. Shows enabled/total spec count and opens a
+-- dropdown to toggle the mount per spec and per mount type.
+function CharacterMount.CreateSpecButton(row)
+    row.specBtn = LuckyUI.CreateButton(row, "", 34, 22, "secondary")
+    row.specBtn:SetScript("OnClick", function()
+        CharacterMount.ShowSpecMenu(row.specBtn, row.mountID)
+    end)
+    row.specBtn:SetScript("OnEnter", function(self)
+        CharacterMount.ShowSpecButtonTooltip(self, row.mountID)
+    end)
+    row.specBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Fills a row of the character's list. A mount that is off for the current spec
+-- is dimmed to the muted colour.
+function CharacterMount.PaintMountRow(row, entry, textColor, mutedColor)
+    row.mountID = entry.id
+    local activeForSpec = CharacterMount.IsMountEnabledForCurrentSpec(entry.id)
+    row.icon:SetTexture(entry.icon)
+    row.icon:SetDesaturated(not activeForSpec)
+    row.nameLabel:SetText(entry.name)
+    local color = activeForSpec and textColor or mutedColor
+    row.nameLabel:SetTextColor(color[1], color[2], color[3])
+
+    local enabled, total = CharacterMount.GetMountSpecCounts(entry.id)
+    -- The count is spec-only; mount type choices never change it.
+    row.specBtn:SetText(total > 1 and (enabled .. "/" .. total) or "...")
+    row.specBtn:SetShown(total > 1 or type(entry.id) == "number")
+end
+
+-- ---------------------------------------------------------------------------
+-- Internal: create one reusable row frame
+-- hasSourceLabel: true for active rows, false for excluded rows
+-- ---------------------------------------------------------------------------
+local function CreateRow(parent, hasSourceLabel, rowWidth)
+    local row = CharacterMount.CreatePreviewRow(parent, rowWidth, ROW_HEIGHT, "frame")
 
     -- Mount icon
     row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -363,30 +428,10 @@ local function CreateRow(parent, hasSourceLabel, rowWidth)
     row.nameLabel:SetTextColor(C.textLight[1], C.textLight[2], C.textLight[3])
 
     if hasSourceLabel then
-        -- Per-mount options button. Shows enabled/total spec count and opens a
-        -- dropdown to toggle the mount per spec and per mount type.
-        row.specBtn = LuckyUI.CreateButton(row, "", 34, 22, "secondary")
+        CharacterMount.CreateSpecButton(row)
         row.specBtn:SetPoint("RIGHT", row.actionBtn, "LEFT", -4, 0)
-        row.specBtn:SetScript("OnClick", function()
-            CharacterMount.ShowSpecMenu(row.specBtn, row.mountID)
-        end)
-        row.specBtn:SetScript("OnEnter", function(self)
-            CharacterMount.ShowSpecButtonTooltip(self, row.mountID)
-        end)
-        row.specBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-        row.pill = CreateFrame("Frame", nil, row)
-        row.pill:SetHeight(16)
+        CharacterMount.CreateSourcePill(row, LuckyUI.BODY_FONT, 16)
         row.pill:SetPoint("RIGHT", row.specBtn, "LEFT", -4, 0)
-        row.pillBg = row.pill:CreateTexture(nil, "BACKGROUND")
-        row.pillBg:SetAllPoints()
-        row.pillBg:SetColorTexture(1, 1, 1, 0.15)
-
-        row.sourceLabel = row.pill:CreateFontString(nil, "OVERLAY")
-        row.sourceLabel:SetFont(LuckyUI.BODY_FONT, 10)
-        row.sourceLabel:SetPoint("CENTER", 0, 0)
-        row.sourceLabel:SetJustifyH("CENTER")
-        row.sourceLabel:SetJustifyV("MIDDLE")
     else
         -- Excluded rows: an X to drop the mount from the list without restoring it.
         row.closeBtn = LuckyUI.CreateButton(row, "\195\151", 24, 22, "secondary")
@@ -628,40 +673,9 @@ function CharacterMount.RefreshUI()
         local entry = activeShown[i]
         if entry then
             PlaceRow(row, content, i)
-            row.mountID    = entry.id
             row.isExcluded = false
-
-            -- Dim mounts that are turned off for the current spec.
-            local activeForSpec = CharacterMount.IsMountEnabledForCurrentSpec(entry.id)
-            row.icon:SetTexture(entry.icon)
-            row.icon:SetDesaturated(not activeForSpec)
-            row.nameLabel:SetText(entry.name)
-            if activeForSpec then
-                row.nameLabel:SetTextColor(C.textLight[1], C.textLight[2], C.textLight[3])
-            else
-                row.nameLabel:SetTextColor(C.textMuted[1], C.textMuted[2], C.textMuted[3])
-            end
-
-            if row.sourceLabel then
-                local sl = CharacterMount.SourceLabel[entry.source] or ""
-                local rgb = CharacterMount.SourcePillRGB[entry.source]
-                row.sourceLabel:SetText(sl)
-                if rgb then
-                    row.sourceLabel:SetTextColor(rgb[1], rgb[2], rgb[3])
-                    row.pillBg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.15)
-                end
-                local tw = row.sourceLabel:GetStringWidth()
-                row.pill:SetWidth(math.max(tw + 12, 30))
-                row.pill:Show()
-            end
-
-            if row.specBtn then
-                local enabled, total = CharacterMount.GetMountSpecCounts(entry.id)
-                -- The count is spec-only; mount type choices never change it.
-                row.specBtn:SetText(total > 1 and (enabled .. "/" .. total) or "...")
-                row.specBtn:SetShown(total > 1 or type(entry.id) == "number")
-            end
-
+            CharacterMount.PaintMountRow(row, entry, C.textLight, C.textMuted)
+            CharacterMount.PaintSourcePill(row, entry.source, 12, 30)
             row.actionBtn:SetText("\195\151")
             row:Show()
         else

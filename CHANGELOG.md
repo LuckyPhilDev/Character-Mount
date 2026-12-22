@@ -8,6 +8,7 @@
 - **Druids in combat** Clicking the macro in a form during combat no longer raises a blocked action error.
 - **Holiday mounts** Holidays are recognised in every game language, not only English.
 - **Vashj'ir** The seahorse is recognised as a water mount there on every game language, not only English.
+- **Setup checkboxes** Ticking or unticking a mount or a group in Setup now updates the category and group headers above it, which used to keep showing the old state.
 
 ## [1.16.1] - 2026-12-02
 
