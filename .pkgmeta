@@ -1,5 +1,8 @@
 package-as: Luckys_Character_Mount
 
+ignore:
+  - tests
+
 move-folders:
   Luckys_Character_Mount/src: Luckys_Character_Mount
 
