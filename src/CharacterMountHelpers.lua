@@ -26,11 +26,15 @@ local function IsUnderwater()
     return false
 end
 
+local VASHJIR_MAPS = { 201, 204, 205 }  -- Kelp'thar Forest, Abyssal Depths, Shimmering Expanse
+
 local function IsInVashjir()
     local zone = GetZoneText()
-    return zone == 'Shimmering Expanse'
-        or zone == 'Abyssal Depths'
-        or zone == "Kelp'thar Forest"
+    for _, mapID in ipairs(VASHJIR_MAPS) do
+        local map = C_Map.GetMapInfo(mapID)
+        if map and map.name == zone then return true end
+    end
+    return false
 end
 
 local MODIFIER_HELD = {
@@ -93,49 +97,6 @@ function CharacterMount_GetEligibleMountCategory()
 
     -- Default to ground mount
     return MOUNT_TYPE.GROUND
-end
-
----
--- Checks if it's a valid time to mount
--- @return boolean True if can mount, false otherwise
--- @return string Reason message if cannot mount
----
-function CharacterMount_CanMount()
-    if UnitIsFeignDeath("player") then
-        return false, 'You are feigning death.'
-    end
-
-    if UnitIsDeadOrGhost("player") then
-        return false, 'You are dead.'
-    end
-
-    local spellName = UnitCastingInfo("player")
-    if spellName ~= nil then
-        return false, 'You are casting ' .. spellName .. '.'
-    end
-
-    local channelName = UnitChannelInfo("player")
-    if channelName ~= nil then
-        return false, 'You are channeling ' .. channelName .. '.'
-    end
-
-    if IsFlying() == true then
-        return false, 'You are flying.'
-    end
-
-    if UnitInVehicle("player") == true then
-        return false, 'You are in a vehicle.'
-    end
-
-    if UnitOnTaxi("player") == true then
-        return false, 'You are in a taxi.'
-    end
-
-    if InCombatLockdown() then
-        return false, 'You are in combat.'
-    end
-
-    return true, nil
 end
 
 ---
