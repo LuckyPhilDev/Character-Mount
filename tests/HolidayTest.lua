@@ -27,6 +27,8 @@ assert(active("Feast of Winter Veil", { { calendarType = "HOLIDAY", eventID = 14
     "a holiday is recognised by its ID when its title is in another language")
 assert(active("Darkmoon Faire", { { calendarType = "HOLIDAY", eventID = 1, title = "Darkmoon Faire" } }),
     "a new event ID is still recognised by its English title")
+assert(not active("Feast of Winter Veil", { { calendarType = "HOLIDAY", eventID = 141, title = "Brewfest" } }),
+    "a title we know counts for more than the ID")
 assert(not active("Brewfest", { { calendarType = "HOLIDAY", eventID = 141, title = "Winterhauchfest" } }),
     "another holiday is not running")
 assert(not active("Feast of Winter Veil", { { calendarType = "PLAYER", eventID = 141, title = "Raid" } }),

@@ -50,7 +50,10 @@ local function Rebuild()
         -- A HOLIDAY event listed on today's date runs today, whatever its
         -- sequenceType (START / ONGOING / END all touch the current day).
         if e and e.calendarType == "HOLIDAY" and e.title then
-            titles[TITLE_BY_EVENT_ID[e.eventID] or e.title] = true
+            -- The title goes first where it is one we know. That a calendar event has the
+            -- ID of its holiday in the game's tables has not been confirmed in game.
+            local known = CharacterMount.MountData.HOLIDAY_EVENT_IDS[e.title] and e.title
+            titles[known or TITLE_BY_EVENT_ID[e.eventID] or e.title] = true
         end
     end
     activeTitles = titles
