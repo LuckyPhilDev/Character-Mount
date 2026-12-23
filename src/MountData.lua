@@ -684,6 +684,58 @@ MD.MICRO_HOLIDAYS = {
     "World Quest Bonus Event",
 }
 
+-- The calendar event IDs of each holiday above, because the calendar gives titles in
+-- the player's language. From the game's Holidays and HolidayNames tables. An event
+-- missing here is still found by its title on English clients.
+MD.HOLIDAY_EVENT_IDS = {
+    ["Lunar Festival"] = { 327 },
+    ["Love is in the Air"] = { 335, 423 },
+    ["Noblegarden"] = { 181 },
+    ["Children's Week"] = { 201 },
+    ["Midsummer Fire Festival"] = { 341 },
+    ["Harvest Festival"] = { 321 },
+    ["Brewfest"] = { 372 },
+    ["Hallow's End"] = { 324, 1405 },
+    ["Pilgrim's Bounty"] = { 404 },
+    ["Feast of Winter Veil"] = { 141 },
+    ["Darkmoon Faire"] = { 479 },
+    ["Arena Skirmish Bonus Event"] = { 561, 610, 611, 612 },
+    ["Auction House Dance Party"] = { 692 },
+    ["Battleground Bonus Event"] = { 563, 602, 603, 604 },
+    ["Call of the Scarab"] = { 638 },
+    ["Darkspear Dash"] = { 1793 },
+    ["Day of the Dead"] = { 409 },
+    ["Delves Bonus Event"] = { 1559, 1560, 1561, 1562 },
+    ["Fireworks Celebration"] = { 658 },
+    ["Fireworks Spectacular"] = { 62 },
+    ["Free T-Shirt Day"] = { 1053 },
+    ["Glowcap Festival"] = { 648 },
+    ["Hatching of the Hippogryphs"] = { 634 },
+    ["Kalimdor Cup"] = { 1395 },
+    ["Luminous Luminaries"] = { 1054, 1062 },
+    ["March of the Tadpoles"] = { 647 },
+    ["Midnight Dungeon Event"] = { 1802, 1803, 1804, 1805 },
+    ["Moonkin Festival"] = { 694 },
+    ["Northrend Cup"] = { 1429 },
+    ["Pet Battle Bonus Event"] = { 565, 599, 600, 601 },
+    ["Pirates' Day"] = { 398 },
+    ["Spring Balloon Festival"] = { 645 },
+    ["The Great Gnomeregan Run"] = { 696 },
+    ["Thousand Boat Bash"] = { 642 },
+    ["Timewalking Dungeon Event"] = {
+        559, 562, 587, 616, 617, 618, 622, 623, 624, 628, 629, 630, 643, 652,
+        654, 656, 1056, 1063, 1065, 1068, 1263, 1265, 1267, 1269, 1271, 1273, 1275, 1277,
+        1508, 1583, 1584, 1585, 1666, 1667, 1668, 1669, 1703, 1705, 1707, 1709, 1719, 1720,
+        1721, 1722,
+    },
+    ["Trial of Style"] = { 691 },
+    ["Turbulent Timeways"] = { 1425, 1458, 1459, 1460 },
+    ["Un'Goro Madness"] = { 644 },
+    ["Volunteer Guard Day"] = { 635 },
+    ["Wanderer's Festival"] = { 1052 },
+    ["World Quest Bonus Event"] = { 592, 613, 614, 615 },
+}
+
 --- Returns the holiday titles offered in the assignment menu, with the
 --- micro-holidays appended only when the player has opted into them.
 function MD.GetHolidayList()

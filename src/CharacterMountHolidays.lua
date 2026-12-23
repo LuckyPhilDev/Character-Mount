@@ -27,8 +27,14 @@ end
 -- events: a title that cannot be read is not a holiday we could match anyway.
 local function ReadableDayEvent(offset, day, index)
     local e = C_Calendar.GetDayEvent(offset, day, index)
-    if not e or issecretvalue(e.calendarType) or issecretvalue(e.title) then return nil end
+    if not e or issecretvalue(e.calendarType) or issecretvalue(e.title) or issecretvalue(e.eventID) then return nil end
     return e
+end
+
+-- [calendar event ID] = the English title the rest of the addon knows it by.
+local TITLE_BY_EVENT_ID = {}
+for title, eventIDs in pairs(CharacterMount.MountData.HOLIDAY_EVENT_IDS) do
+    for _, eventID in ipairs(eventIDs) do TITLE_BY_EVENT_ID[eventID] = title end
 end
 
 local function Rebuild()
@@ -44,7 +50,7 @@ local function Rebuild()
         -- A HOLIDAY event listed on today's date runs today, whatever its
         -- sequenceType (START / ONGOING / END all touch the current day).
         if e and e.calendarType == "HOLIDAY" and e.title then
-            titles[e.title] = true
+            titles[TITLE_BY_EVENT_ID[e.eventID] or e.title] = true
         end
     end
     activeTitles = titles
