@@ -111,6 +111,12 @@ local function InitDB()
 
     local charData = CharacterMountDB[charKey]
 
+    charData.additions      = charData.additions      or {}
+    charData.exclusions     = charData.exclusions     or {}
+    charData.specExclusions = charData.specExclusions or {}
+    charData.mountTypes     = charData.mountTypes     or {}
+    charData.holidayOnly    = charData.holidayOnly    or {}
+
     -- Migrate legacy 'mounts' array (v0.x) → additions sparse set
     if charData.mounts then
         for _, id in ipairs(charData.mounts) do
@@ -118,12 +124,6 @@ local function InitDB()
         end
         charData.mounts = nil
     end
-
-    charData.additions      = charData.additions      or {}
-    charData.exclusions     = charData.exclusions     or {}
-    charData.specExclusions = charData.specExclusions or {}
-    charData.mountTypes     = charData.mountTypes     or {}
-    charData.holidayOnly    = charData.holidayOnly    or {}
 
     db = charData
     CharacterMount.db = db
