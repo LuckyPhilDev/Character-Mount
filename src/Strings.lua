@@ -131,7 +131,6 @@ CharacterMount.Strings = LuckyStrings.New("CharacterMount.Strings", {
         skip           = "Skip",
         selectAll      = "Select All",
         deselectAll    = "Deselect All",
-        clickToPreview = "Click to preview this mount.",
         added          = "Added %d mounts to your list.",
         skipped        = "Onboarding skipped. Use /cmount add <name> to add mounts later.",
         reset          = "Onboarding reset.",
